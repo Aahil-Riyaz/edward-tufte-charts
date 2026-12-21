@@ -1,0 +1,21 @@
+{
+  "name": "edward-tufte-charts",
+  "description": "Design, critique, and refactor data visualizations as clean SVG using Edward Tufte's methodology from The Visual Display of Quantitative Information and Envisioning Information, verified with deterministic Data-Ink Ratio, Lie Factor, chartjunk, typography, and WCAG contrast checks.",
+  "author": {
+    "name": "BRichardy",
+    "url": "https://github.com/BRichardy"
+  },
+  "homepage": "https://github.com/BRichardy/edward-tufte-charts",
+  "repository": "https://github.com/BRichardy/edward-tufte-charts",
+  "license": "MIT",
+  "keywords": [
+    "tufte",
+    "data-visualization",
+    "charts",
+    "svg",
+    "dataviz",
+    "small-multiples",
+    "slopegraph",
+    "agent-skill"
+  ]
+}

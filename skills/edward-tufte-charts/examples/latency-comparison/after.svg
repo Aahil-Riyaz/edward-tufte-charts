@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" width="680" height="420">
+  <style>
+    .title { font-family: Georgia, 'Times New Roman', serif; font-size: 18px; font-weight: 700; fill: #1C1917; }
+    .subtitle { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 12px; fill: #57534E; }
+    .panel-title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 700; fill: #1C1917; }
+    .panel-title-focal { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 700; fill: #B91C1C; }
+    .panel-stat { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 11.5px; fill: #57534E; font-variant-numeric: tabular-nums; }
+    .panel-stat-focal { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 11.5px; font-weight: 600; fill: #B91C1C; font-variant-numeric: tabular-nums; }
+    .tick { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #57534E; font-variant-numeric: tabular-nums; }
+    .source { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #57534E; }
+  </style>
+
+  <rect width="680" height="420" fill="#FCFBF8"/>
+
+  <text x="40" y="36" class="title">P95 API Latency by Service</text>
+  <text x="40" y="55" class="subtitle">Milliseconds, Jan–Jun 2026 (shared 0–360 ms scale; faint curves show peer services)</text>
+
+  <g class="series" data-role="data">
+    <text x="76" y="90" class="panel-title-focal">Search</text>
+    <text x="316" y="90" text-anchor="end" class="panel-stat-focal">342 ms (+107%)</text>
+    <line class="axis-baseline" x1="76" y1="198" x2="316" y2="198" stroke="#D6D3D1" stroke-width="0.75"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="76.0,166.5 124.0,165.5 172.0,166.3 220.0,164.9 268.0,165.7 316.0,166.0"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="76.0,160.1 124.0,161.2 172.0,159.3 220.0,160.7 268.0,161.7 316.0,162.3"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="76.0,142.0 124.0,145.2 172.0,138.3 220.0,147.9 268.0,143.3 316.0,146.8"/>
+    <polyline fill="none" stroke="#B91C1C" stroke-width="2.4" points="76.0,154.0 124.0,150.5 172.0,146.0 220.0,131.9 268.0,114.8 316.0,106.8"/>
+    <circle cx="316.0" cy="106.8" r="3.5" fill="#B91C1C"/>
+    <text x="68" y="106" text-anchor="end" class="tick">360</text>
+    <text x="68" y="154" text-anchor="end" class="tick">180</text>
+    <text x="68" y="202" text-anchor="end" class="tick">0 ms</text>
+
+  </g>
+
+  <g class="series" data-role="data">
+    <text x="392" y="90" class="panel-title">Webhooks</text>
+    <text x="632" y="90" text-anchor="end" class="panel-stat">192 ms (-9%)</text>
+    <line class="axis-baseline" x1="392" y1="198" x2="632" y2="198" stroke="#D6D3D1" stroke-width="0.75"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="392.0,166.5 440.0,165.5 488.0,166.3 536.0,164.9 584.0,165.7 632.0,166.0"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="392.0,160.1 440.0,161.2 488.0,159.3 536.0,160.7 584.0,161.7 632.0,162.3"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="392.0,154.0 440.0,150.5 488.0,146.0 536.0,131.9 584.0,114.8 632.0,106.8"/>
+    <polyline fill="none" stroke="#1C1917" stroke-width="1.8" points="392.0,142.0 440.0,145.2 488.0,138.3 536.0,147.9 584.0,143.3 632.0,146.8"/>
+    <circle cx="632.0" cy="146.8" r="2.8" fill="#1C1917"/>
+
+
+  </g>
+
+  <g class="series" data-role="data">
+    <text x="76" y="242" class="panel-title">Billing</text>
+    <text x="316" y="242" text-anchor="end" class="panel-stat">134 ms (-6%)</text>
+    <line class="axis-baseline" x1="76" y1="350" x2="316" y2="350" stroke="#D6D3D1" stroke-width="0.75"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="76.0,318.5 124.0,317.5 172.0,318.3 220.0,316.9 268.0,317.7 316.0,318.0"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="76.0,294.0 124.0,297.2 172.0,290.3 220.0,299.9 268.0,295.3 316.0,298.8"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="76.0,306.0 124.0,302.5 172.0,298.0 220.0,283.9 268.0,266.8 316.0,258.8"/>
+    <polyline fill="none" stroke="#1C1917" stroke-width="1.8" points="76.0,312.1 124.0,313.2 172.0,311.3 220.0,312.7 268.0,313.7 316.0,314.3"/>
+    <circle cx="316.0" cy="314.3" r="2.8" fill="#1C1917"/>
+    <text x="68" y="258" text-anchor="end" class="tick">360</text>
+    <text x="68" y="306" text-anchor="end" class="tick">180</text>
+    <text x="68" y="354" text-anchor="end" class="tick">0 ms</text>
+    <text x="76" y="366" text-anchor="start" class="tick">Jan</text>
+    <text x="196" y="366" text-anchor="middle" class="tick">Mar</text>
+    <text x="316" y="366" text-anchor="end" class="tick">Jun</text>
+  </g>
+
+  <g class="series" data-role="data">
+    <text x="392" y="242" class="panel-title">Auth</text>
+    <text x="632" y="242" text-anchor="end" class="panel-stat">120 ms (+2%)</text>
+    <line class="axis-baseline" x1="392" y1="350" x2="632" y2="350" stroke="#D6D3D1" stroke-width="0.75"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="392.0,312.1 440.0,313.2 488.0,311.3 536.0,312.7 584.0,313.7 632.0,314.3"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="392.0,294.0 440.0,297.2 488.0,290.3 536.0,299.9 584.0,295.3 632.0,298.8"/>
+    <polyline fill="none" stroke="#E7E5E4" stroke-width="1.1" points="392.0,306.0 440.0,302.5 488.0,298.0 536.0,283.9 584.0,266.8 632.0,258.8"/>
+    <polyline fill="none" stroke="#1C1917" stroke-width="1.8" points="392.0,318.5 440.0,317.5 488.0,318.3 536.0,316.9 584.0,317.7 632.0,318.0"/>
+    <circle cx="632.0" cy="318.0" r="2.8" fill="#1C1917"/>
+
+    <text x="392" y="366" text-anchor="start" class="tick">Jan</text>
+    <text x="512" y="366" text-anchor="middle" class="tick">Mar</text>
+    <text x="632" y="366" text-anchor="end" class="tick">Jun</text>
+  </g>
+
+  <text x="40" y="400" class="source">Source: Production APM telemetry (monthly P95, n &gt; 10M requests/service). Search crossed the 250 ms SLO in April.</text>
+</svg>

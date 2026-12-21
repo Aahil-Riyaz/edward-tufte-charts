@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" width="680" height="420">
+  <defs>
+    <filter id="lineShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="2" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <rect width="680" height="420" fill="#FFFFFF"/>
+
+  <text x="340" y="32" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#111827">P95 API Latency by Service (ms)</text>
+  <text x="340" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#9CA3AF">Monthly P95 Response Time — Jan to Jun 2026</text>
+
+  <!-- Enclosing plot box -->
+  <rect class="chart-box" x="72" y="68" width="468" height="260" fill="#F9FAFB" stroke="#374151" stroke-width="2"/>
+
+  <!-- Heavy horizontal & vertical gridlines -->
+  <g class="grid">
+    <line x1="72" y1="100.5" x2="540" y2="100.5" stroke="#9CA3AF" stroke-width="1.2"/>
+    <line x1="72" y1="133" x2="540" y2="133" stroke="#9CA3AF" stroke-width="1.2"/>
+    <line x1="72" y1="165.5" x2="540" y2="165.5" stroke="#9CA3AF" stroke-width="1.2"/>
+    <line x1="72" y1="198" x2="540" y2="198" stroke="#9CA3AF" stroke-width="1.2"/>
+    <line x1="72" y1="230.5" x2="540" y2="230.5" stroke="#9CA3AF" stroke-width="1.2"/>
+    <line x1="72" y1="263" x2="540" y2="263" stroke="#9CA3AF" stroke-width="1.2"/>
+    <line x1="72" y1="295.5" x2="540" y2="295.5" stroke="#9CA3AF" stroke-width="1.2"/>
+    <line x1="150" y1="68" x2="150" y2="328" stroke="#9CA3AF" stroke-width="1"/>
+    <line x1="228" y1="68" x2="228" y2="328" stroke="#9CA3AF" stroke-width="1"/>
+    <line x1="306" y1="68" x2="306" y2="328" stroke="#9CA3AF" stroke-width="1"/>
+    <line x1="384" y1="68" x2="384" y2="328" stroke="#9CA3AF" stroke-width="1"/>
+    <line x1="462" y1="68" x2="462" y2="328" stroke="#9CA3AF" stroke-width="1"/>
+  </g>
+
+  <!-- Y axis ticks (0 to 400ms, 0.65px/ms, baseline y=328) -->
+  <g class="axis-ticks" font-family="Arial, sans-serif" font-size="9.5" fill="#6B7280" text-anchor="end">
+    <text x="64" y="72">400ms</text>
+    <text x="64" y="137">300ms</text>
+    <text x="64" y="202">200ms</text>
+    <text x="64" y="267">100ms</text>
+    <text x="64" y="332">0ms</text>
+  </g>
+
+  <!-- Rotated X labels -->
+  <g font-family="Arial, sans-serif" font-size="11" fill="#374151" text-anchor="end">
+    <text x="108" y="346" transform="rotate(-35 108 346)">Jan 2026</text>
+    <text x="188" y="346" transform="rotate(-35 188 346)">Feb 2026</text>
+    <text x="268" y="346" transform="rotate(-35 268 346)">Mar 2026</text>
+    <text x="348" y="346" transform="rotate(-35 348 346)">Apr 2026</text>
+    <text x="428" y="346" transform="rotate(-35 428 346)">May 2026</text>
+    <text x="508" y="346" transform="rotate(-35 508 346)">Jun 2026</text>
+  </g>
+
+  <!-- 4 neon crossing lines with drop shadows -->
+  <g class="series" filter="url(#lineShadow)" fill="none" stroke-width="3">
+    <!-- Auth: 118, 122, 119, 124, 121, 120 -->
+    <polyline stroke="#2563EB" points="104,251.3 184,248.7 264,250.6 344,247.4 424,249.3 504,250.0"/>
+    <!-- Search: 165, 178, 195, 248, 312, 342 -->
+    <polyline stroke="#EC4899" points="104,220.8 184,212.3 264,201.3 344,166.8 424,125.2 504,105.7"/>
+    <!-- Billing: 142, 138, 145, 140, 136, 134 -->
+    <polyline stroke="#10B981" points="104,235.7 184,238.3 264,233.8 344,237.0 424,239.6 504,240.9"/>
+    <!-- Webhooks: 210, 198, 224, 188, 205, 192 -->
+    <polyline stroke="#F97316" points="104,191.5 184,199.3 264,182.4 344,205.8 424,194.8 504,203.2"/>
+  </g>
+
+  <!-- Floating legend box -->
+  <g class="legend">
+    <rect x="554" y="88" width="112" height="114" rx="4" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.2"/>
+    <text x="566" y="106" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#374151">SERVICES</text>
+    <line x1="566" y1="122" x2="584" y2="122" stroke="#EC4899" stroke-width="3"/>
+    <text x="590" y="126" font-family="Arial, sans-serif" font-size="10" fill="#374151">Search</text>
+    <line x1="566" y1="142" x2="584" y2="142" stroke="#F97316" stroke-width="3"/>
+    <text x="590" y="146" font-family="Arial, sans-serif" font-size="10" fill="#374151">Webhooks</text>
+    <line x1="566" y1="162" x2="584" y2="162" stroke="#10B981" stroke-width="3"/>
+    <text x="590" y="166" font-family="Arial, sans-serif" font-size="10" fill="#374151">Billing</text>
+    <line x1="566" y1="182" x2="584" y2="182" stroke="#2563EB" stroke-width="3"/>
+    <text x="590" y="186" font-family="Arial, sans-serif" font-size="10" fill="#374151">Auth</text>
+  </g>
+</svg>

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" width="680" height="420">
+  <style>
+    .title { font-family: Georgia, 'Times New Roman', serif; font-size: 18px; font-weight: 700; fill: #1C1917; }
+    .subtitle { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 12px; fill: #57534E; }
+    .col-head { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #57534E; font-variant-numeric: tabular-nums; }
+    .label { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 12px; fill: #44403C; }
+    .label-focal { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 700; fill: #B91C1C; }
+    .val { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 12px; fill: #1C1917; font-variant-numeric: tabular-nums; }
+    .val-focal { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 700; fill: #B91C1C; font-variant-numeric: tabular-nums; }
+    .delta { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 11px; fill: #57534E; font-variant-numeric: tabular-nums; }
+    .delta-focal { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 11.5px; font-weight: 600; fill: #B91C1C; font-variant-numeric: tabular-nums; }
+    .source { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #57534E; }
+  </style>
+
+  <rect width="680" height="420" fill="#FCFBF8"/>
+
+  <!-- Editorial title & takeaway subtitle -->
+  <text x="40" y="38" class="title">Annual Recurring Revenue by Segment</text>
+  <text x="40" y="58" class="subtitle">$ millions, 2024 vs. 2026 — Enterprise nearly doubled (+86%) while Legacy On-Prem fell 42%</text>
+
+  <!-- Minimal vertical column hairlines (range-frame anchors) -->
+  <g class="range-frame">
+    <text x="230" y="88" text-anchor="middle" class="col-head">2024</text>
+    <text x="450" y="88" text-anchor="middle" class="col-head">2026</text>
+    <line x1="230" y1="98" x2="230" y2="362" stroke="#D6D3D1" stroke-width="0.75"/>
+    <line x1="450" y1="98" x2="450" y2="362" stroke="#D6D3D1" stroke-width="0.75"/>
+  </g>
+
+  <!-- Slopes & endpoints: scale $1.5M (y=356) to $8.0M (y=108), 38.15px per $1M -->
+  <g class="slope" data-role="data">
+    <!-- Mid-Market: 3.6 -> 5.1 (+42%) | y: 276 -> 219 -->
+    <line x1="230" y1="276" x2="450" y2="219" stroke="#78716C" stroke-width="1.6"/>
+    <circle cx="230" cy="276" r="3" fill="#78716C"/>
+    <circle cx="450" cy="219" r="3" fill="#78716C"/>
+
+    <!-- Self-Serve: 2.5 -> 3.4 (+36%) | y: 318 -> 284 -->
+    <line x1="230" y1="318" x2="450" y2="284" stroke="#78716C" stroke-width="1.6"/>
+    <circle cx="230" cy="318" r="3" fill="#78716C"/>
+    <circle cx="450" cy="284" r="3" fill="#78716C"/>
+
+    <!-- Legacy On-Prem: 3.1 -> 1.8 (-42%) | y: 295 -> 345 -->
+    <line x1="230" y1="295" x2="450" y2="345" stroke="#57534E" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <circle cx="230" cy="295" r="3" fill="#57534E"/>
+    <circle cx="450" cy="345" r="3" fill="#57534E"/>
+
+    <!-- Enterprise (focal): 4.2 -> 7.8 (+86%) | y: 253 -> 116 -->
+    <line x1="230" y1="253" x2="450" y2="116" stroke="#B91C1C" stroke-width="2.6"/>
+    <circle cx="230" cy="253" r="3.8" fill="#B91C1C"/>
+    <circle cx="450" cy="116" r="3.8" fill="#B91C1C"/>
+  </g>
+
+  <!-- Direct labels: Left (2024) -->
+  <g class="direct-label" data-role="data">
+    <text x="172" y="257" text-anchor="end" class="label-focal">Enterprise</text>
+    <text x="218" y="257" text-anchor="end" class="val-focal">$4.2M</text>
+
+    <text x="172" y="280" text-anchor="end" class="label">Mid-Market</text>
+    <text x="218" y="280" text-anchor="end" class="val">$3.6M</text>
+
+    <text x="172" y="299" text-anchor="end" class="label">Legacy On-Prem</text>
+    <text x="218" y="299" text-anchor="end" class="val">$3.1M</text>
+
+    <text x="172" y="322" text-anchor="end" class="label">Self-Serve</text>
+    <text x="218" y="322" text-anchor="end" class="val">$2.5M</text>
+  </g>
+
+  <!-- Direct labels: Right (2026 + change) -->
+  <g class="direct-label" data-role="data">
+    <text x="462" y="120" text-anchor="start" class="val-focal">$7.8M</text>
+    <text x="514" y="120" text-anchor="start" class="delta-focal">Enterprise (+86%)</text>
+
+    <text x="462" y="223" text-anchor="start" class="val">$5.1M</text>
+    <text x="514" y="223" text-anchor="start" class="delta">Mid-Market (+42%)</text>
+
+    <text x="462" y="288" text-anchor="start" class="val">$3.4M</text>
+    <text x="514" y="288" text-anchor="start" class="delta">Self-Serve (+36%)</text>
+
+    <text x="462" y="349" text-anchor="start" class="val">$1.8M</text>
+    <text x="514" y="349" text-anchor="start" class="delta">Legacy On-Prem (-42%)</text>
+  </g>
+
+  <text x="40" y="396" class="source">Source: Internal ARR ledger (FY24 &amp; FY26). Total ARR grew from $13.4M to $18.1M (+35%).</text>
+</svg>

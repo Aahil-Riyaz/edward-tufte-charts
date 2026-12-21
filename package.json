@@ -1,0 +1,20 @@
+{
+  "name": "edward-tufte-charts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent skill for designing, critiquing, and refactoring data visualizations using Edward Tufte's methodology, with deterministic SVG audit scripts.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc",
+    "audit": "node skills/edward-tufte-charts/scripts/audit-svg.ts",
+    "compare": "node skills/edward-tufte-charts/scripts/compare-svg.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}

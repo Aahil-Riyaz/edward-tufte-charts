@@ -1,0 +1,14 @@
+{
+  "name": "edward-tufte-charts",
+  "description": "Agent skill for data visualization design, critique, and refactoring using Edward Tufte's methodology.",
+  "owner": {
+    "name": "BRichardy"
+  },
+  "plugins": [
+    {
+      "name": "edward-tufte-charts",
+      "source": "./",
+      "description": "Design, critique, and refactor SVG charts with Edward Tufte's methodology (data-ink ratio, Lie Factor integrity, direct labeling, small multiples, and deterministic SVG auditing)."
+    }
+  ]
+}
