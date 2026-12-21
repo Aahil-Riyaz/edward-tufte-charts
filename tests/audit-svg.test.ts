@@ -112,12 +112,12 @@ describe("collectSvgFiles", () => {
     const { files, hasDirectory } = collectSvgFiles([EXAMPLES_DIR]);
     assert.equal(hasDirectory, true);
     assert.deepEqual(files, [
-      EXAMPLES_DIR + "/ab-conversion/after.svg",
-      EXAMPLES_DIR + "/ab-conversion/before.svg",
-      EXAMPLES_DIR + "/latency-comparison/after.svg",
-      EXAMPLES_DIR + "/latency-comparison/before.svg",
-      EXAMPLES_DIR + "/quarterly-revenue/after.svg",
-      EXAMPLES_DIR + "/quarterly-revenue/before.svg",
+      join(EXAMPLES_DIR, "ab-conversion", "after.svg"),
+      join(EXAMPLES_DIR, "ab-conversion", "before.svg"),
+      join(EXAMPLES_DIR, "latency-comparison", "after.svg"),
+      join(EXAMPLES_DIR, "latency-comparison", "before.svg"),
+      join(EXAMPLES_DIR, "quarterly-revenue", "after.svg"),
+      join(EXAMPLES_DIR, "quarterly-revenue", "before.svg"),
     ]);
   });
 
@@ -159,7 +159,7 @@ describe("auditBatch", () => {
       totalWarnings: 20,
     });
     assert.equal(batch.results.length, 6);
-    assert.equal(batch.results[0].file, EXAMPLES_DIR + "/ab-conversion/after.svg");
+    assert.equal(batch.results[0].file, join(EXAMPLES_DIR, "ab-conversion", "after.svg"));
   });
 
   it("formats an aligned summary table with totals and failing details", () => {
@@ -171,10 +171,10 @@ describe("auditBatch", () => {
     for (const col of ["File", "Score", "Grade", "Data-Ink", "Errors", "Warnings", "Status"]) {
       assert.ok(header.includes(col), "header should include " + col);
     }
-    const row = lines.find((l) => l.startsWith(EXAMPLES_DIR + "/quarterly-revenue/before.svg"));
+    const row = lines.find((l) => l.startsWith(join(EXAMPLES_DIR, "quarterly-revenue", "before.svg")));
     assert.ok(row);
     assert.match(row, /\s6\s+F\s+40%\s+2\s+8\s+FAIL$/);
-    const passRow = lines.find((l) => l.startsWith(EXAMPLES_DIR + "/ab-conversion/after.svg"));
+    const passRow = lines.find((l) => l.startsWith(join(EXAMPLES_DIR, "ab-conversion", "after.svg")));
     assert.ok(passRow);
     assert.equal(passRow.indexOf("PASS"), row.indexOf("FAIL"));
     assert.ok(
@@ -183,8 +183,8 @@ describe("auditBatch", () => {
       )
     );
     assert.ok(text.includes("Failing files (3):"));
-    assert.ok(text.includes("Tufte SVG Audit — " + EXAMPLES_DIR + "/ab-conversion/before.svg"));
-    assert.ok(!text.includes("Tufte SVG Audit — " + EXAMPLES_DIR + "/ab-conversion/after.svg"));
+    assert.ok(text.includes("Tufte SVG Audit — " + join(EXAMPLES_DIR, "ab-conversion", "before.svg")));
+    assert.ok(!text.includes("Tufte SVG Audit — " + join(EXAMPLES_DIR, "ab-conversion", "after.svg")));
   });
 });
 
