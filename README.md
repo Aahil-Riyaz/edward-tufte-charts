@@ -104,6 +104,10 @@ node skills/edward-tufte-charts/scripts/audit-svg.ts chart.svg
 node skills/edward-tufte-charts/scripts/audit-svg.ts chart.svg --json
 node skills/edward-tufte-charts/scripts/audit-svg.ts chart.svg --strict
 
+# Audit a whole directory (recursive) or several files: summary table, or --json
+node skills/edward-tufte-charts/scripts/audit-svg.ts skills/edward-tufte-charts/examples/
+node skills/edward-tufte-charts/scripts/audit-svg.ts charts/a.svg charts/b.svg --strict
+
 # Compare before.svg vs after.svg (Markdown delta table or --json)
 node skills/edward-tufte-charts/scripts/compare-svg.ts before.svg after.svg
 ```

@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { auditSvg } from "../skills/edward-tufte-charts/scripts/audit-svg.ts";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  auditBatch,
+  auditSvg,
+  collectSvgFiles,
+  formatBatchReport,
+} from "../skills/edward-tufte-charts/scripts/audit-svg.ts";
 
 describe("auditSvg", () => {
   it("passes a clean Tufte-style direct-labeled SVG", () => {
@@ -64,5 +73,224 @@ describe("auditSvg", () => {
     assert.ok(codes.has("pie-or-donut"));
     assert.ok(codes.has("rotated-text"));
     assert.ok(codes.has("text-overlap"));
+  });
+});
+
+const REPO_ROOT = resolve(import.meta.dirname, "..");
+const AUDIT_CLI = resolve(
+  REPO_ROOT,
+  "skills/edward-tufte-charts/scripts/audit-svg.ts"
+);
+const EXAMPLES_DIR = "skills/edward-tufte-charts/examples";
+
+function runCli(args: string[]) {
+  const res = spawnSync(process.execPath, [AUDIT_CLI, ...args], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+  });
+  return { status: res.status, stdout: res.stdout, stderr: res.stderr };
+}
+
+function makeTempTree(): string {
+  const root = mkdtempSync(join(tmpdir(), "tufte-batch-"));
+  const examples = resolve(REPO_ROOT, EXAMPLES_DIR);
+  mkdirSync(join(root, "charts", "nested"), { recursive: true });
+  mkdirSync(join(root, "charts", ".hidden"), { recursive: true });
+  mkdirSync(join(root, "charts", "node_modules"), { recursive: true });
+  mkdirSync(join(root, "empty"), { recursive: true });
+  copyFileSync(join(examples, "quarterly-revenue/after.svg"), join(root, "charts/b-after.svg"));
+  copyFileSync(join(examples, "quarterly-revenue/before.svg"), join(root, "charts/nested/a-before.SVG"));
+  writeFileSync(join(root, "charts/notes.txt"), "not a chart");
+  copyFileSync(join(examples, "ab-conversion/before.svg"), join(root, "charts/.hidden/skip.svg"));
+  copyFileSync(join(examples, "ab-conversion/before.svg"), join(root, "charts/node_modules/skip.svg"));
+  copyFileSync(join(examples, "ab-conversion/before.svg"), join(root, "charts/.dotfile.svg"));
+  return root;
+}
+
+describe("collectSvgFiles", () => {
+  it("recursively finds all 6 example SVGs in sorted order", () => {
+    const { files, hasDirectory } = collectSvgFiles([EXAMPLES_DIR]);
+    assert.equal(hasDirectory, true);
+    assert.deepEqual(files, [
+      EXAMPLES_DIR + "/ab-conversion/after.svg",
+      EXAMPLES_DIR + "/ab-conversion/before.svg",
+      EXAMPLES_DIR + "/latency-comparison/after.svg",
+      EXAMPLES_DIR + "/latency-comparison/before.svg",
+      EXAMPLES_DIR + "/quarterly-revenue/after.svg",
+      EXAMPLES_DIR + "/quarterly-revenue/before.svg",
+    ]);
+  });
+
+  it("handles trailing slashes, hidden dirs, hidden files, node_modules and duplicates", () => {
+    const root = makeTempTree();
+    try {
+      const charts = join(root, "charts");
+      const expected = [join(charts, "b-after.svg"), join(charts, "nested/a-before.SVG")].sort();
+      assert.deepEqual(collectSvgFiles([charts]).files, expected);
+      assert.deepEqual(collectSvgFiles([charts + "/"]).files, expected);
+
+      const mixed = collectSvgFiles([
+        join(charts, "b-after.svg"),
+        charts,
+        join(charts, "b-after.svg"),
+      ]);
+      assert.deepEqual(mixed.files, expected);
+      assert.equal(mixed.hasDirectory, true);
+
+      const onlyFiles = collectSvgFiles([join(charts, "b-after.svg")]);
+      assert.equal(onlyFiles.hasDirectory, false);
+      assert.deepEqual(collectSvgFiles([join(root, "empty")]).files, []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("auditBatch", () => {
+  it("summarizes a directory of charts", () => {
+    const { files } = collectSvgFiles([EXAMPLES_DIR]);
+    const batch = auditBatch(files);
+    assert.deepEqual(batch.summary, {
+      files: 6,
+      passed: 3,
+      failed: 3,
+      averageScore: 53,
+      totalErrors: 7,
+      totalWarnings: 20,
+    });
+    assert.equal(batch.results.length, 6);
+    assert.equal(batch.results[0].file, EXAMPLES_DIR + "/ab-conversion/after.svg");
+  });
+
+  it("formats an aligned summary table with totals and failing details", () => {
+    const batch = auditBatch(collectSvgFiles([EXAMPLES_DIR]).files);
+    const text = formatBatchReport(batch);
+    const lines = text.split("\n");
+    assert.equal(lines[0], "Tufte SVG Batch Audit — 6 file(s)");
+    const header = lines[2];
+    for (const col of ["File", "Score", "Grade", "Data-Ink", "Errors", "Warnings", "Status"]) {
+      assert.ok(header.includes(col), "header should include " + col);
+    }
+    const row = lines.find((l) => l.startsWith(EXAMPLES_DIR + "/quarterly-revenue/before.svg"));
+    assert.ok(row);
+    assert.match(row, /\s6\s+F\s+40%\s+2\s+8\s+FAIL$/);
+    const passRow = lines.find((l) => l.startsWith(EXAMPLES_DIR + "/ab-conversion/after.svg"));
+    assert.ok(passRow);
+    assert.equal(passRow.indexOf("PASS"), row.indexOf("FAIL"));
+    assert.ok(
+      text.includes(
+        "Total: 6 file(s), 3 passed, 3 failed · average score 53/100 · 7 error(s), 20 warning(s)"
+      )
+    );
+    assert.ok(text.includes("Failing files (3):"));
+    assert.ok(text.includes("Tufte SVG Audit — " + EXAMPLES_DIR + "/ab-conversion/before.svg"));
+    assert.ok(!text.includes("Tufte SVG Audit — " + EXAMPLES_DIR + "/ab-conversion/after.svg"));
+  });
+});
+
+describe("audit-svg CLI batch mode", () => {
+  it("audits a directory and prints the summary table", () => {
+    const res = runCli([EXAMPLES_DIR]);
+    assert.equal(res.status, 1);
+    assert.ok(res.stdout.startsWith("Tufte SVG Batch Audit — 6 file(s)"));
+    assert.ok(res.stdout.includes("3 passed, 3 failed"));
+  });
+
+  it("audits several explicit files as a batch", () => {
+    const res = runCli([
+      EXAMPLES_DIR + "/ab-conversion/after.svg",
+      EXAMPLES_DIR + "/quarterly-revenue/after.svg",
+    ]);
+    assert.equal(res.status, 0);
+    assert.ok(res.stdout.startsWith("Tufte SVG Batch Audit — 2 file(s)"));
+    assert.ok(res.stdout.includes("2 passed, 0 failed"));
+    assert.ok(!res.stdout.includes("Failing files"));
+  });
+
+  it("outputs structured JSON with --json", () => {
+    const res = runCli([EXAMPLES_DIR, "--json"]);
+    assert.equal(res.status, 1);
+    const parsed = JSON.parse(res.stdout);
+    assert.deepEqual(Object.keys(parsed), ["summary", "results"]);
+    assert.deepEqual(Object.keys(parsed.summary), [
+      "files",
+      "passed",
+      "failed",
+      "averageScore",
+      "totalErrors",
+      "totalWarnings",
+    ]);
+    assert.equal(parsed.summary.files, 6);
+    assert.equal(parsed.results.length, 6);
+    assert.equal(typeof parsed.results[0].score, "number");
+  });
+
+  it("keeps single-file output unchanged", () => {
+    const file = EXAMPLES_DIR + "/ab-conversion/after.svg";
+    const res = runCli([file]);
+    assert.equal(res.status, 0);
+    assert.ok(res.stdout.startsWith("Tufte SVG Audit — " + file + "\n"));
+    const json = runCli([file, "--json"]);
+    assert.equal(JSON.parse(json.stdout).file, file);
+  });
+
+  it("fails a warnings-only file in batch mode only with --strict", () => {
+    const root = mkdtempSync(join(tmpdir(), "tufte-strict-"));
+    try {
+      const dir = join(root, "charts");
+      mkdirSync(dir);
+      copyFileSync(
+        resolve(REPO_ROOT, EXAMPLES_DIR, "quarterly-revenue/after.svg"),
+        join(dir, "clean.svg")
+      );
+      writeFileSync(
+        join(dir, "warn-only.svg"),
+        [
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300">',
+          '  <rect width="600" height="300" fill="#FCFBF8"/>',
+          '  <text x="32" y="34" font-size="18" font-weight="bold" fill="#1C1917">Slope</text>',
+          '  <g data-role="data">',
+          '    <line x1="150" y1="200" x2="450" y2="110" stroke="#B91C1C" stroke-width="2.4"/>',
+          '    <text transform="rotate(-30 138 204)" x="138" y="204" text-anchor="end" font-size="12" fill="#1C1917">42</text>',
+          '    <text transform="rotate(-30 462 114)" x="462" y="114" text-anchor="start" font-size="12" fill="#1C1917">78</text>',
+          "  </g>",
+          "</svg>",
+        ].join("\n")
+      );
+
+      const warnReport = auditBatch([join(dir, "warn-only.svg")]).results[0];
+      assert.equal(warnReport.counts.errors, 0);
+      assert.ok(warnReport.counts.warnings > 0);
+      assert.equal(warnReport.passed, true);
+
+      const lenient = runCli([dir]);
+      assert.equal(lenient.status, 0);
+      assert.ok(lenient.stdout.includes("2 passed, 0 failed"));
+
+      const strict = runCli([dir, "--strict"]);
+      assert.equal(strict.status, 1);
+      assert.ok(strict.stdout.includes("[strict]"));
+      assert.ok(strict.stdout.includes("1 passed, 1 failed"));
+
+      const strictJson = runCli([dir, "--strict", "--json"]);
+      assert.equal(strictJson.status, 1);
+      assert.equal(JSON.parse(strictJson.stdout).summary.failed, 1);
+
+      assert.equal(runCli([EXAMPLES_DIR, "--strict"]).status, 1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("exits cleanly with an error when a directory has no SVG files", () => {
+    const root = mkdtempSync(join(tmpdir(), "tufte-empty-"));
+    try {
+      const res = runCli([root]);
+      assert.notEqual(res.status, 0);
+      assert.match(res.stderr, /no \.svg files found/);
+      assert.equal(res.stdout, "");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
