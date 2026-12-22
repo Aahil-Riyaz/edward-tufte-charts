@@ -31,6 +31,7 @@ export interface TransformInfo {
 }
 
 const INHERITABLE_PROPS = new Set([
+  "visibility",
   "fill",
   "stroke",
   "stroke-width",
@@ -97,6 +98,65 @@ export function parseNumber(raw: string | undefined, fallback = 0): number {
   const cleaned = raw.trim().replace(/(px|pt|em|rem|%)$/i, "");
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : fallback;
+}
+
+export function parseRectangularPath(d: string): ViewBox | null {
+  // Match numbers before single characters so scientific notation and packed signs work.
+  const tokens = d.match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?|[^\s,]/g) ?? [];
+  const move = tokens[0];
+  if ((move !== "M" && move !== "m") || !/^[Zz]$/.test(tokens.at(-1) ?? "")) {
+    return null;
+  }
+
+  const points: { x: number; y: number }[] = [];
+  let x = 0;
+  let y = 0;
+  let command = move;
+  let i = 1;
+  while (i < tokens.length - 1) {
+    const upper = command.toUpperCase();
+    const relative = command !== upper;
+    if (upper !== "V") {
+      const nextX = Number(tokens[i++]);
+      x = relative ? x + nextX : nextX;
+    }
+    if (upper !== "H") {
+      const nextY = Number(tokens[i++]);
+      y = relative ? y + nextY : nextY;
+    }
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    points.push({ x, y });
+    if (points.length > 5) return null;
+
+    if (i === tokens.length - 1) break;
+    if (/^[LlHhVv]$/.test(tokens[i])) command = tokens[i++];
+    else if (upper === "M") command = relative ? "l" : "L";
+    if (i === tokens.length - 1) return null;
+  }
+
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last) return null;
+  const same = (a: number, b: number) => Math.abs(a - b) <= 1e-7;
+  if (same(first.x, last.x) && same(first.y, last.y)) points.pop();
+  if (points.length !== 4) return null;
+
+  // A non-degenerate rectangle has four alternating horizontal and vertical sides.
+  const sides = points.map((p, index) => {
+    const next = points[(index + 1) % 4];
+    const sameX = same(p.x, next.x);
+    const sameY = same(p.y, next.y);
+    return sameX === sameY ? null : sameX ? "vertical" : "horizontal";
+  });
+  if (!sides.every((side, index) => side && side !== sides[(index + 1) % 4])) {
+    return null;
+  }
+
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+  return { x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
 }
 
 function parseAttributes(attrSource: string): Record<string, string> {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -50,6 +50,55 @@ describe("auditSvg", () => {
     assert.ok((report.lieFactor.estimatedLieFactor ?? 0) > 2.5);
     assert.ok(report.findings.some((f) => f.code === "truncated-baseline"));
     assert.equal(report.passed, false);
+  });
+
+  it("uses the visible bar lengths and text ticks in a clipped Vega-Lite chart", () => {
+    const svg = readFileSync(new URL("./fixtures/vega-lite-truncated.svg", import.meta.url), "utf8");
+    const report = auditSvg(svg);
+    assert.equal(report.lieFactor.checked, true);
+    assert.equal(report.lieFactor.truncatedBaseline, true);
+    assert.equal(report.lieFactor.estimatedLieFactor, 3.59);
+    assert.ok(report.findings.some((f) => f.code === "truncated-baseline"));
+  });
+
+  it("reports an unchecked baseline when Matplotlib saves its ticks as glyph outlines", () => {
+    const svg = readFileSync(new URL("./fixtures/matplotlib-truncated.svg", import.meta.url), "utf8");
+    const report = auditSvg(svg);
+    assert.equal(report.stats.textElements, 0);
+    assert.equal(report.lieFactor.checked, false);
+    assert.equal(report.lieFactor.truncatedBaseline, false);
+    assert.equal(report.lieFactor.estimatedLieFactor, null);
+    assert.match(report.lieFactor.details, /baseline could not be checked.*readable/i);
+    assert.ok(report.findings.some((f) => f.code === "baseline-unchecked" && f.severity === "info"));
+  });
+
+  it("checks a zero-based chart with closed paths and readable ticks", () => {
+    const svg = `<svg viewBox="0 0 300 200">
+      <text x="30" y="170">0</text><text x="30" y="70">10</text>
+      <path d="m60 120 40 0 0 50 -40 0z"/>
+      <path d="M150 90V170H110V90H150Z"/>
+    </svg>`;
+    const report = auditSvg(svg);
+    assert.equal(report.lieFactor.checked, true);
+    assert.equal(report.lieFactor.truncatedBaseline, false);
+    assert.equal(report.lieFactor.estimatedLieFactor, 1);
+  });
+
+  it("ignores background, hidden and irregular paths even beside one bar-shaped path", () => {
+    const svg = `<svg viewBox="0 0 300 200">
+      <g class="background"><path d="M40 80H82V170H40Z"/></g>
+      <path d="M0 0H300V200H0Z"/>
+      <path d="M90 85H130V170H90Z"/>
+      <g display="none"><path d="M140 85H180V170H140Z"/></g>
+      <g visibility="hidden"><path d="M140 85H180V170H140Z"/></g>
+      <path d="M140 85H180V170H140Z" fill="transparent"/>
+      <path d="M140 85H180V170H140Z" fill="none"/>
+      <path d="M140 85H180V170H140"/>
+      <path d="M140 85H180V170L142 170Z"/>
+      <path d="M190 85H230V170Q230 172 190 170Z"/>
+      <path d="M240 85H280V170H240Z M250 100H270V150H250Z"/>
+    </svg>`;
+    assert.match(auditSvg(svg).lieFactor.details, /Not a bar chart/);
   });
 
   it("detects chartjunk: drop shadows, pie slices, text overlap, and rotated labels", () => {

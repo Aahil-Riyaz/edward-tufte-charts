@@ -1,0 +1,79 @@
+<!-- Vega-Lite bar export with clip enabled, zero disabled, and y domain 50 to 60. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="marks" width="269" height="180" viewBox="0 0 269 180">
+<rect width="269" height="180" fill="white"/>
+<g fill="none" stroke-miterlimit="10" transform="translate(24,10)">
+<g class="mark-group role-frame root" role="graphics-object" aria-roledescription="group mark container">
+<g transform="translate(0,0)">
+<path class="background" aria-hidden="true" d="M0.5,0.5h240v150h-240Z" stroke="#ddd"/>
+<g>
+<g class="mark-group role-axis" aria-hidden="true">
+<g transform="translate(0.5,0.5)">
+<path class="background" aria-hidden="true" d="M0,0h0v0h0Z" pointer-events="none"/>
+<g>
+<g class="mark-rule role-axis-grid" pointer-events="none">
+<line transform="translate(0,150)" x2="240" y2="0" stroke="#ddd" stroke-width="1" opacity="1"/>
+<line transform="translate(0,75)" x2="240" y2="0" stroke="#ddd" stroke-width="1" opacity="1"/>
+<line transform="translate(0,0)" x2="240" y2="0" stroke="#ddd" stroke-width="1" opacity="1"/>
+</g>
+</g>
+<path class="foreground" aria-hidden="true" d="" pointer-events="none" display="none"/>
+</g>
+</g>
+<g class="mark-group role-axis" role="graphics-symbol" aria-roledescription="axis" aria-label="X-axis for a discrete scale with 3 values: A, B, C">
+<g transform="translate(0.5,150.5)">
+<path class="background" aria-hidden="true" d="M0,0h0v0h0Z" pointer-events="none"/>
+<g>
+<g class="mark-rule role-axis-tick" pointer-events="none">
+<line transform="translate(40,0)" x2="0" y2="5" stroke="#888" stroke-width="1" opacity="1"/>
+<line transform="translate(120,0)" x2="0" y2="5" stroke="#888" stroke-width="1" opacity="1"/>
+<line transform="translate(200,0)" x2="0" y2="5" stroke="#888" stroke-width="1" opacity="1"/>
+</g>
+<g class="mark-text role-axis-label" pointer-events="none">
+<text text-anchor="end" transform="translate(39.5,7) rotate(270) translate(0,3)" font-family="sans-serif" font-size="10px" fill="#000" opacity="1">A</text>
+<text text-anchor="end" transform="translate(119.5,7) rotate(270) translate(0,3)" font-family="sans-serif" font-size="10px" fill="#000" opacity="1">B</text>
+<text text-anchor="end" transform="translate(199.5,7) rotate(270) translate(0,3)" font-family="sans-serif" font-size="10px" fill="#000" opacity="1">C</text>
+</g>
+<g class="mark-rule role-axis-domain" pointer-events="none">
+<line transform="translate(0,0)" x2="240" y2="0" stroke="#888" stroke-width="1" opacity="1"/>
+</g>
+</g>
+<path class="foreground" aria-hidden="true" d="" pointer-events="none" display="none"/>
+</g>
+</g>
+<g class="mark-group role-axis" role="graphics-symbol" aria-roledescription="axis" aria-label="Y-axis for a linear scale with values from 50 to 60">
+<g transform="translate(0.5,0.5)">
+<path class="background" aria-hidden="true" d="M0,0h0v0h0Z" pointer-events="none"/>
+<g>
+<g class="mark-rule role-axis-tick" pointer-events="none">
+<line transform="translate(0,150)" x2="-5" y2="0" stroke="#888" stroke-width="1" opacity="1"/>
+<line transform="translate(0,75)" x2="-5" y2="0" stroke="#888" stroke-width="1" opacity="1"/>
+<line transform="translate(0,0)" x2="-5" y2="0" stroke="#888" stroke-width="1" opacity="1"/>
+</g>
+<g class="mark-text role-axis-label" pointer-events="none">
+<text text-anchor="end" transform="translate(-7,153)" font-family="sans-serif" font-size="10px" fill="#000" opacity="1">50</text>
+<text text-anchor="end" transform="translate(-7,78)" font-family="sans-serif" font-size="10px" fill="#000" opacity="1">55</text>
+<text text-anchor="end" transform="translate(-7,3)" font-family="sans-serif" font-size="10px" fill="#000" opacity="1">60</text>
+</g>
+<g class="mark-rule role-axis-domain" pointer-events="none">
+<line transform="translate(0,150)" x2="0" y2="-150" stroke="#888" stroke-width="1" opacity="1"/>
+</g>
+</g>
+<path class="foreground" aria-hidden="true" d="" pointer-events="none" display="none"/>
+</g>
+</g>
+<g class="mark-rect role-mark marks" clip-path="url(#clip1)" role="graphics-object" aria-roledescription="rect mark container">
+<path aria-label="category: A; value: 52" role="graphics-symbol" aria-roledescription="bar" d="M4,120h72v780h-72Z" fill="#4c78a8"/>
+<path aria-label="category: B; value: 54" role="graphics-symbol" aria-roledescription="bar" d="M84,90h72v810h-72Z" fill="#4c78a8"/>
+<path aria-label="category: C; value: 58" role="graphics-symbol" aria-roledescription="bar" d="M164,29.999999999999993h72v870h-72Z" fill="#4c78a8"/>
+</g>
+</g>
+<path class="foreground" aria-hidden="true" d="" display="none"/>
+</g>
+</g>
+</g>
+<defs>
+<clipPath id="clip1">
+<rect x="0" y="0" width="240" height="150"/>
+</clipPath>
+</defs>
+</svg>
