@@ -14,9 +14,11 @@ import {
   getTextContent,
   hasAncestorTag,
   parseNumber,
+  parseRectangularPath,
   parseSvg,
   type SvgDocument,
   type SvgNode,
+  type ViewBox,
 } from "./svg-parser.ts";
 
 export type Severity = "error" | "warn" | "info";
@@ -204,7 +206,54 @@ function getTextBox(node: SvgNode, doc: SvgDocument): TextBox | null {
   };
 }
 
-function detectLieFactor(doc: SvgDocument, textBoxes: TextBox[]): LieFactorSummary {
+function pathBarBounds(
+  node: SvgNode,
+  doc: SvgDocument,
+  clipPaths: Map<string, SvgNode>,
+): ViewBox | null {
+  const bounds = parseRectangularPath(node.attrs["d"] ?? "");
+  if (!bounds || getEffectiveOpacity(node, doc.cssRules, "fill") === 0) return null;
+
+  const { tx, ty } = getAccumulatedTransform(node);
+  let left = bounds.x + tx;
+  let top = bounds.y + ty;
+  let right = left + bounds.width;
+  let bottom = top + bounds.height;
+  for (let cur: SvgNode | null = node; cur; cur = cur.parent) {
+    if (getComputedProp(cur, "display", doc.cssRules) === "none") return null;
+    // The audit's coordinates only account for translations.
+    const transform = getComputedProp(cur, "transform", doc.cssRules);
+    if (transform && (
+      transform !== cur.attrs["transform"] ||
+      transform.replace(/translate\(\s*[-+]?\d*\.?\d+(?:[\s,]+[-+]?\d*\.?\d+)?\s*\)|[\s,]/gi, "")
+    )) return null;
+
+    const clipRef = getComputedProp(cur, "clip-path", doc.cssRules);
+    if (!clipRef || clipRef === "none") continue;
+    const clipId = clipRef.match(/^url\(\s*#([^\s)]+)\s*\)$/)?.[1];
+    const clip = clipId && clipPaths.get(clipId);
+    if (!clip || clip.children.length !== 1 || clip.attrs["transform"] ||
+        (clip.attrs["clippathunits"] ?? "userSpaceOnUse") !== "userSpaceOnUse") return null;
+
+    const rect = clip.children[0];
+    if (rect.tag !== "rect" || rect.attrs["transform"] || rect.attrs["rx"] || rect.attrs["ry"]) return null;
+    if (["x", "y", "width", "height"].some((attr) => rect.attrs[attr]?.endsWith("%"))) return null;
+    const offset = getAccumulatedTransform(cur);
+    const clipX = parseNumber(rect.attrs["x"]) + offset.tx;
+    const clipY = parseNumber(rect.attrs["y"]) + offset.ty;
+    left = Math.max(left, clipX);
+    top = Math.max(top, clipY);
+    right = Math.min(right, clipX + parseNumber(rect.attrs["width"]));
+    bottom = Math.min(bottom, clipY + parseNumber(rect.attrs["height"]));
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+function detectLieFactor(
+  doc: SvgDocument,
+  textBoxes: TextBox[],
+  findings: AuditFinding[],
+): LieFactorSummary {
   const bars: {
     node: SvgNode;
     x: number;
@@ -218,26 +267,38 @@ function detectLieFactor(doc: SvgDocument, textBoxes: TextBox[]): LieFactorSumma
 
   const vw = doc.viewBox.width;
   const vh = doc.viewBox.height;
+  const clipPaths = new Map<string, SvgNode>();
+  for (const node of doc.allNodes) {
+    if (node.tag === "clippath" && node.attrs["id"]) clipPaths.set(node.attrs["id"], node);
+  }
 
   for (const node of doc.allNodes) {
-    if (node.tag !== "rect" || hasAncestorTag(node, NON_RENDERED_ANCESTORS)) continue;
-    const desc = getAncestorDescriptor(node);
+    if ((node.tag !== "rect" && node.tag !== "path") || hasAncestorTag(node, NON_RENDERED_ANCESTORS)) continue;
+    const descriptor = getAncestorDescriptor(node);
+    // Vega's role-frame wraps the whole chart, including its data marks.
+    const desc = node.tag === "path" ? descriptor.replace(/\brole-frame\b/g, "") : descriptor;
     if (/(legend|background|frame|box|chrome|grid|swatch)/.test(desc)) continue;
 
-    const w = parseNumber(node.attrs["width"], 0);
-    const h = parseNumber(node.attrs["height"], 0);
+    const fillRaw = getComputedProp(node, "fill", doc.cssRules);
+    if (fillRaw === "none" || fillRaw === "transparent") continue;
+    const visibility = getComputedProp(node, "visibility", doc.cssRules);
+    if (visibility === "hidden" || visibility === "collapse") continue;
+
+    const tf = getAccumulatedTransform(node);
+    const bounds = node.tag === "rect" ? {
+      x: parseNumber(node.attrs["x"]) + tf.tx,
+      y: parseNumber(node.attrs["y"]) + tf.ty,
+      width: parseNumber(node.attrs["width"]),
+      height: parseNumber(node.attrs["height"]),
+    } : pathBarBounds(node, doc, clipPaths);
+    if (!bounds) continue;
+    const { x, y, width: w, height: h } = bounds;
     if (w <= 0 || h <= 0) continue;
     // Skip full background or huge plot-area boxes
     if (w >= vw * 0.45 && h >= vh * 0.35) continue;
     // Skip tiny legend swatches
     if (w <= 14 && h <= 14) continue;
 
-    const fillRaw = getComputedProp(node, "fill", doc.cssRules);
-    if (fillRaw === "none") continue;
-
-    const tf = getAccumulatedTransform(node);
-    const x = parseNumber(node.attrs["x"], 0) + tf.tx;
-    const y = parseNumber(node.attrs["y"], 0) + tf.ty;
     const dataValue =
       node.attrs["data-value"] !== undefined
         ? Number(node.attrs["data-value"])
@@ -311,12 +372,18 @@ function detectLieFactor(doc: SvgDocument, textBoxes: TextBox[]): LieFactorSumma
 
   let bestGroup: typeof bars = [];
   for (const group of baselineGroups.values()) {
-    if (group.length >= 2 && group.length > bestGroup.length) {
-      bestGroup = group;
+    // Treat an untagged path as a bar only if it has a separate, similarly wide peer.
+    const candidates = group.filter((b) => b.node.tag === "rect" || group.some((peer) =>
+      Math.abs(b.w - peer.w) <= Math.max(b.w, peer.w) * 0.1 &&
+      (b.x + b.w <= peer.x + 1e-7 || peer.x + peer.w <= b.x + 1e-7)
+    ));
+    if (candidates.length >= 2 && candidates.length > bestGroup.length) {
+      bestGroup = candidates;
     }
   }
 
   if (bestGroup.length >= 2) {
+    const hasPathBars = bestGroup.some((b) => b.node.tag === "path");
     const baseLineY =
       bestGroup.reduce((s, b) => s + b.bottom, 0) / bestGroup.length;
     const minBarX = Math.min(...bestGroup.map((b) => b.x));
@@ -340,10 +407,17 @@ function detectLieFactor(doc: SvgDocument, textBoxes: TextBox[]): LieFactorSumma
 
       if (
         Math.abs(baseTick.y - baseLineY) <= 18 &&
-        baseTick.value > 0 &&
         topTick.value > baseTick.value &&
         baseTick.y > topTick.y
       ) {
+        if (baseTick.value === 0 && hasPathBars) {
+          return {
+            checked: true,
+            truncatedBaseline: false,
+            estimatedLieFactor: 1,
+            details: "The vertical bar baseline starts at 0.",
+          };
+        }
         const pxPerUnit = (baseTick.y - topTick.y) / (topTick.value - baseTick.value);
         const inferredVals = bestGroup.map(
           (b) => baseTick.value + b.h / pxPerUnit
@@ -353,11 +427,11 @@ function detectLieFactor(doc: SvgDocument, textBoxes: TextBox[]): LieFactorSumma
         const minLen = Math.min(...bestGroup.map((b) => b.h));
         const maxLen = Math.max(...bestGroup.map((b) => b.h));
 
-        if (minVal > 0 && minLen > 0 && maxVal > minVal) {
+        if (baseTick.value > 0 && minVal > 0 && minLen > 0 && maxVal > minVal) {
           const dataRatio = maxVal / minVal;
           const visualRatio = maxLen / minLen;
           const lieFactor = Number((visualRatio / dataRatio).toFixed(2));
-          if (lieFactor > 1.05) {
+          if (lieFactor > 1.05 || hasPathBars) {
             return {
               checked: true,
               truncatedBaseline: true,
@@ -366,16 +440,42 @@ function detectLieFactor(doc: SvgDocument, textBoxes: TextBox[]): LieFactorSumma
             };
           }
         }
+        if (baseTick.value > 0 && hasPathBars) {
+          return {
+            checked: true,
+            truncatedBaseline: true,
+            estimatedLieFactor: null,
+            details: `Vertical bar baseline starts at ${baseTick.value} instead of 0.`,
+          };
+        }
       }
+    }
+
+    if (hasPathBars) {
+      const details = "The bar baseline could not be checked with the available readable Y-axis tick labels.";
+      findings.push({
+        code: "baseline-unchecked",
+        severity: "info",
+        category: "lie-factor",
+        message: details,
+        suggestion: "Export the Y-axis with numeric tick labels rendered as SVG text.",
+      });
+      return {
+        checked: false,
+        truncatedBaseline: false,
+        estimatedLieFactor: null,
+        details,
+      };
     }
   }
 
+  const rectCount = bars.filter((b) => b.node.tag === "rect").length;
   return {
-    checked: bars.length >= 2,
+    checked: rectCount >= 2,
     truncatedBaseline: false,
-    estimatedLieFactor: bars.length >= 2 ? 1.0 : null,
+    estimatedLieFactor: rectCount >= 2 ? 1.0 : null,
     details:
-      bars.length >= 2
+      rectCount >= 2
         ? "No baseline truncation detected on bar geometry."
         : "Not a bar chart; no baseline distortion detected.",
   };
@@ -725,7 +825,7 @@ export function auditSvg(svgSource: string, filename = "<inline>"): AuditReport 
   }
 
   // Lie Factor check
-  const lieFactor = detectLieFactor(doc, textBoxes);
+  const lieFactor = detectLieFactor(doc, textBoxes, findings);
   if (lieFactor.truncatedBaseline) {
     findings.push({
       code: "truncated-baseline",
