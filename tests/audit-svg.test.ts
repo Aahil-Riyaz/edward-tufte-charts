@@ -135,6 +135,27 @@ describe("auditSvg", () => {
     assert.ok(faded !== null && faded > 1 && faded < 3);
   });
 
+  it("ignores bars whose position cannot be resolved", () => {
+    const bar = '<rect width="300" height="300" fill="#1E3A8A"/>';
+    const unresolved = [
+      `<g transform="scale(0.5)">${bar}</g>`,
+      `<g transform="matrix(0.5 0 0 0.5 0 0)">${bar}</g>`,
+      `<g transform="skewX(-60)">${bar}</g>`,
+      `<g style="transform: scale(0.5)">${bar}</g>`,
+      '<rect x="10%" y="50" width="200" height="150" fill="#1E3A8A"/>',
+      '<rect x="50" y="10%" width="60" height="150" fill="#1E3A8A"/>',
+      '<rect x="50" y="50" width="80%" height="150" fill="#1E3A8A"/>',
+      '<rect x="50" y="50" width="60" height="80%" fill="#1E3A8A"/>',
+    ];
+    for (const rect of unresolved) {
+      assert.equal(contrastOnBar("#FFFFFF", rect).stats.minTextContrast, 1, rect);
+      assert.ok(!contrastOnBar("#1C1917", rect).findings.some((f) => f.category === "contrast"), rect);
+    }
+
+    const px = '<rect x="50px" y="50px" width="60px" height="150px" fill="#1E3A8A"/>';
+    assert.equal(contrastOnBar("#FFFFFF", px).stats.minTextContrast, 10.36);
+  });
+
   it("detects chartjunk: drop shadows, pie slices, text overlap, and rotated labels", () => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300">
       <defs>

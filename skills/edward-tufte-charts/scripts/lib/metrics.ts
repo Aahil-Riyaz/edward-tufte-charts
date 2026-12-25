@@ -207,6 +207,15 @@ function getTextBox(node: SvgNode, doc: SvgDocument): TextBox | null {
   };
 }
 
+/** The audit's coordinates only account for translations. */
+function hasUnsupportedTransform(node: SvgNode, doc: SvgDocument): boolean {
+  const transform = getComputedProp(node, "transform", doc.cssRules);
+  return Boolean(transform && (
+    transform !== node.attrs["transform"] ||
+    transform.replace(/translate\(\s*[-+]?\d*\.?\d+(?:[\s,]+[-+]?\d*\.?\d+)?\s*\)|[\s,]/gi, "")
+  ));
+}
+
 function pathBarBounds(
   node: SvgNode,
   doc: SvgDocument,
@@ -222,12 +231,7 @@ function pathBarBounds(
   let bottom = top + bounds.height;
   for (let cur: SvgNode | null = node; cur; cur = cur.parent) {
     if (getComputedProp(cur, "display", doc.cssRules) === "none") return null;
-    // The audit's coordinates only account for translations.
-    const transform = getComputedProp(cur, "transform", doc.cssRules);
-    if (transform && (
-      transform !== cur.attrs["transform"] ||
-      transform.replace(/translate\(\s*[-+]?\d*\.?\d+(?:[\s,]+[-+]?\d*\.?\d+)?\s*\)|[\s,]/gi, "")
-    )) return null;
+    if (hasUnsupportedTransform(cur, doc)) return null;
 
     const clipRef = getComputedProp(cur, "clip-path", doc.cssRules);
     if (!clipRef || clipRef === "none") continue;
@@ -493,11 +497,12 @@ function getPaintedRect(node: SvgNode, doc: SvgDocument): PaintedRect | null {
   const fill = fillRaw === undefined ? BLACK : parseColor(fillRaw);
   const visibility = getComputedProp(node, "visibility", doc.cssRules);
   if (!fill || visibility === "hidden" || visibility === "collapse") return null;
+  if (["x", "y", "width", "height"].some((attr) => node.attrs[attr]?.trim().endsWith("%"))) return null;
   for (let cur: SvgNode | null = node; cur; cur = cur.parent) {
     if (getComputedProp(cur, "display", doc.cssRules) === "none") return null;
+    if (hasUnsupportedTransform(cur, doc)) return null;
   }
   const tf = getAccumulatedTransform(node);
-  if (tf.rotateDeg % 360 !== 0) return null;
   return {
     box: {
       x: parseNumber(node.attrs["x"], 0) + tf.tx,
