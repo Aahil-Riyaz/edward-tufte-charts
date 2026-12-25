@@ -78,6 +78,7 @@ const NON_RENDERED_ANCESTORS = new Set([
 ]);
 
 const WHITE: RgbColor = { r: 255, g: 255, b: 255, a: 1 };
+const BLACK: RgbColor = { r: 0, g: 0, b: 0, a: 1 };
 
 function detectBackground(doc: SvgDocument): RgbColor {
   const svgBg = parseColor(doc.root.style["background"] ?? doc.root.style["background-color"]);
@@ -481,6 +482,48 @@ function detectLieFactor(
   };
 }
 
+interface PaintedRect {
+  box: ViewBox;
+  fill: RgbColor;
+}
+
+function getPaintedRect(node: SvgNode, doc: SvgDocument): PaintedRect | null {
+  const fillRaw = getComputedProp(node, "fill", doc.cssRules);
+  // SVG shapes without a fill property are black.
+  const fill = fillRaw === undefined ? BLACK : parseColor(fillRaw);
+  const visibility = getComputedProp(node, "visibility", doc.cssRules);
+  if (!fill || visibility === "hidden" || visibility === "collapse") return null;
+  for (let cur: SvgNode | null = node; cur; cur = cur.parent) {
+    if (getComputedProp(cur, "display", doc.cssRules) === "none") return null;
+  }
+  const tf = getAccumulatedTransform(node);
+  if (tf.rotateDeg % 360 !== 0) return null;
+  return {
+    box: {
+      x: parseNumber(node.attrs["x"], 0) + tf.tx,
+      y: parseNumber(node.attrs["y"], 0) + tf.ty,
+      width: parseNumber(node.attrs["width"], 0),
+      height: parseNumber(node.attrs["height"], 0),
+    },
+    fill: { ...fill, a: fill.a * getEffectiveOpacity(node, doc.cssRules, "fill") },
+  };
+}
+
+/** Color behind the center of a label, given the rects painted before it. */
+function getTextBackground(tb: TextBox, rects: PaintedRect[], canvas: RgbColor): RgbColor {
+  // Text boxes do not account for rotation.
+  if (tb.rotated) return canvas;
+  const cx = tb.x + tb.width / 2;
+  const cy = tb.y + tb.height / 2;
+  let color = canvas;
+  for (const { box, fill } of rects) {
+    if (cx >= box.x && cx <= box.x + box.width && cy >= box.y && cy <= box.y + box.height) {
+      color = blendOver(fill, color);
+    }
+  }
+  return color;
+}
+
 export function auditSvg(svgSource: string, filename = "<inline>"): AuditReport {
   const doc = parseSvg(svgSource);
   const bg = detectBackground(doc);
@@ -490,6 +533,7 @@ export function auditSvg(svgSource: string, filename = "<inline>"): AuditReport 
   const findings: AuditFinding[] = [];
   const dataColors: RgbColor[] = [];
   const textBoxes: TextBox[] = [];
+  const paintedRects: PaintedRect[] = [];
 
   let dataInkUnits = 0;
   let nonDataInkUnits = 0;
@@ -628,6 +672,9 @@ export function auditSvg(svgSource: string, filename = "<inline>"): AuditReport 
         }
         continue;
       }
+
+      const painted = getPaintedRect(node, doc);
+      if (painted) paintedRects.push(painted);
 
       const isPlotFrame = w >= vw * 0.45 && h >= vh * 0.35;
       if (isPlotFrame) {
@@ -785,9 +832,10 @@ export function auditSvg(svgSource: string, filename = "<inline>"): AuditReport 
         }
       }
 
-      // Contrast check for text against canvas background
+      // Contrast check for text against the bar or canvas behind it
       const effectiveFill = fillColor ?? { r: 0, g: 0, b: 0, a: 1 };
-      const cr = contrastRatio({ ...effectiveFill, a: effectiveFill.a * fillOp }, bg);
+      const textBg = getTextBackground(tb, paintedRects, bg);
+      const cr = contrastRatio({ ...effectiveFill, a: effectiveFill.a * fillOp }, textBg);
       if (minTextContrast === null || cr < minTextContrast) {
         minTextContrast = Number(cr.toFixed(2));
       }
@@ -966,7 +1014,7 @@ export function auditSvg(svgSource: string, filename = "<inline>"): AuditReport 
       category: "contrast",
       message: `Found ${lowContrastErrors} text element(s) below 3.0:1 contrast (min ${minTextContrast}:1).`,
       suggestion:
-        "Darken text ink or lighten the canvas so body/label text achieves at least 4.5:1 WCAG contrast.",
+        "Increase the contrast between text and the bar or canvas behind it so body/label text achieves at least 4.5:1 WCAG contrast.",
     });
   } else if (lowContrastWarnings > 0) {
     findings.push({
